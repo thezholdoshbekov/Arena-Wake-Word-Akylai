@@ -17,8 +17,9 @@ Two things are measured, the way a real device cares about them:
 ## Quick start (run a detector, get a place)
 
 ```bash
-make install                                  # deps: numpy, soundfile, scipy (+ huggingface_hub for data)
-make data   HF_EVALSET=<dataset-id>           # download the frozen eval set + the podcast
+make install                                  # deps: numpy, soundfile, scipy, huggingface_hub
+make data                                     # download the benchmark clips + the podcast
+make corpora                                  # download DEMAND noise + OpenSLR RIR (~1.9 GB, for augmentation)
 make bench  DET=your.module:factory TAG=you   # score your detector -> results/you.json
 make leaderboard                              # rank everyone -> LEADERBOARD.md
 ```
@@ -29,13 +30,18 @@ make leaderboard                              # rank everyone -> LEADERBOARD.md
 |---|---|
 | `make install` | `python -m pip install -r requirements.txt` |
 | `make test` | `python -m tests.test_pipeline` |
-| `make data` | `python -c "from huggingface_hub import snapshot_download; snapshot_download('<dataset-id>', repo_type='dataset', local_dir='evalset')"` then `python scripts/fetch_youtube.py --out data/neg/ru "<podcast-url>"` |
-| `make freeze` | `python scripts/freeze_evalset.py --pos data/pos --hard-neg data/hard_neg --noise-dir data/noise --rir-dir data/rir --out evalset` |
-| `make bench` | `python -m wake_bench.bench --evalset evalset --neg data/neg/ru --detector your.module:factory --tag you` |
+| `make data` | `python scripts/prep_hf_dataset.py --repo kyrgyz-ai/ww-akylai-benchmark` then `python scripts/fetch_youtube.py --out data/neg/ru "<podcast-url>"` |
+| `make corpora` | `python scripts/fetch_corpora.py` |
+| `make bench` | `python -m wake_bench.bench --pos data/pos --hard-neg data/hard_neg --neg data/neg/ru --noise --noise-dir data/noise --rir-dir data/rir --detector your.module:factory --tag you` |
 | `make leaderboard` | `python -m wake_bench.leaderboard` |
+| `make freeze` | `python scripts/freeze_evalset.py --pos data/pos --hard-neg data/hard_neg --noise-dir data/noise --rir-dir data/rir --out evalset` |
+| `make bench-frozen` | `python -m wake_bench.bench --evalset evalset --neg data/neg/ru --detector your.module:factory --tag you` |
 
-The frozen eval set is published as a dataset (HuggingFace link — _TBD, provided by the maintainer_).
-Because everyone scores the **exact same audio**, your place depends only on your detector.
+Clips come from the [`kyrgyz-ai/ww-akylai-benchmark`](https://huggingface.co/datasets/kyrgyz-ai/ww-akylai-benchmark)
+dataset (1000 "akylai" + 1500 confusable). Today `make bench` augments on the fly from your local
+corpora. For a **cross-machine-comparable** arena, the maintainer publishes a *frozen* pre-augmented
+set (`make freeze` → HF) and submitters use `make bench-frozen` — identical audio for everyone
+(HuggingFace link _TBD_).
 
 ---
 
@@ -106,7 +112,8 @@ their detector against it. End-to-end order is top to bottom.
 | `python scripts/fetch_youtube.py --out data/neg/ru <url>` | download the podcast negative stream → mono 16 kHz WAV (for FP/hour) | maintainer, once |
 | `python scripts/gen_tts.py` | *(optional)* synthesize clean positives + hard-negs with edge-tts, if you need to bootstrap clips instead of the HF set | maintainer, optional |
 | `python scripts/freeze_evalset.py --pos data/pos --hard-neg data/hard_neg --out evalset` | render the clean clips × every condition into the **frozen** shared eval set (then publish `evalset/` as an HF dataset) | maintainer, once |
-| `python -m wake_bench.bench --evalset evalset --neg data/neg/ru --detector <you> --tag <you>` | score ONE detector on the eval set + podcast → `results/<you>.json` | **submitter** |
+| `python -m wake_bench.bench --pos data/pos --hard-neg data/hard_neg --neg data/neg/ru --noise --detector <you> --tag <you>` | score ONE detector on the clips + podcast (augmented on the fly) → `results/<you>.json` | **submitter** |
+| `python -m wake_bench.bench --evalset evalset --neg data/neg/ru --detector <you> --tag <you>` | same, but against the **frozen** shared set (once published) — comparable across machines | **submitter** (arena) |
 | `python -m wake_bench.leaderboard` | rank every `results/*.json` → console + `LEADERBOARD.md` | anyone |
 
 Key `bench` flags: `--evalset` frozen set (arena) · `--pos`/`--hard-neg`/`--neg` raw inputs (local dev,
