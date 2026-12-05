@@ -1,0 +1,27 @@
+# audio data + corpora (collected separately, kept out of git)
+data/pos/*
+data/neg/*
+data/hard_neg/*
+data/templates/*
+data/noise/*
+data/rir/*
+!data/**/.gitkeep
+
+# frozen eval set audio (big; published as an HF dataset / release, not in git)
+evalset/
+
+# leaderboard records ARE tracked (the shared standings) -> keep results/*.json in git,
+# but ignore any local scratch there
+results/*.tmp
+
+# caches / models / scratch
+*.npz
+*.joblib
+_dl/
+cache/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.env

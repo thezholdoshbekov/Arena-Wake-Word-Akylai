@@ -1,0 +1,17 @@
+numpy
+soundfile
+scipy
+# `make data` (download the frozen eval set from HuggingFace):
+# huggingface_hub>=0.23
+
+# encoder-cosine baseline only (optional — the energy detector needs neither):
+# funasr>=1.4.0
+# torch>=2.1
+
+# scripts/gen_tts.py only (synthesize clean positives + hard-negs):
+# edge-tts
+# imageio-ffmpeg   # ships a static ffmpeg, no system install needed
+
+# scripts/fetch_youtube.py only (download the podcast negative stream):
+# yt-dlp
+# imageio-ffmpeg

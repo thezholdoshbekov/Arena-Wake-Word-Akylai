@@ -1,0 +1,149 @@
+# Arena — "akylai" wake word
+
+A small, **model-agnostic arena** for the **"akylai"** wake word. It does not train or ship a
+detector — it *measures* one and puts it on a shared leaderboard. Bring any detector, score it on the
+same frozen eval set, get your **place**.
+
+Two things are measured, the way a real device cares about them:
+- **does it fire when it should** — recall on "akylai" clips, under real-world noise/rooms;
+- **does it fire when it shouldn't** — false accepts on confusable words (асылай, вайфай, …) and
+  **false positives per hour** on a long un-augmented podcast.
+
+> "Акылай" is also a common Kyrgyz name, so where it is spoken naturally those are hard negatives.
+> The podcast used for FP/hour is chosen to not contain it (clean negative stream).
+
+---
+
+## Quick start (run a detector, get a place)
+
+```bash
+make install                                  # deps: numpy, soundfile, scipy (+ huggingface_hub for data)
+make data   HF_EVALSET=<dataset-id>           # download the frozen eval set + the podcast
+make bench  DET=your.module:factory TAG=you   # score your detector -> results/you.json
+make leaderboard                              # rank everyone -> LEADERBOARD.md
+```
+
+**No `make`? Every target is just a one-line command** (the Makefile is only a shortcut):
+
+| make target | direct command |
+|---|---|
+| `make install` | `python -m pip install -r requirements.txt` |
+| `make test` | `python -m tests.test_pipeline` |
+| `make data` | `python -c "from huggingface_hub import snapshot_download; snapshot_download('<dataset-id>', repo_type='dataset', local_dir='evalset')"` then `python scripts/fetch_youtube.py --out data/neg/ru "<podcast-url>"` |
+| `make freeze` | `python scripts/freeze_evalset.py --pos data/pos --hard-neg data/hard_neg --noise-dir data/noise --rir-dir data/rir --out evalset` |
+| `make bench` | `python -m wake_bench.bench --evalset evalset --neg data/neg/ru --detector your.module:factory --tag you` |
+| `make leaderboard` | `python -m wake_bench.leaderboard` |
+
+The frozen eval set is published as a dataset (HuggingFace link — _TBD, provided by the maintainer_).
+Because everyone scores the **exact same audio**, your place depends only on your detector.
+
+---
+
+## Plug in your detector
+
+A detector is any callable `scores = detector(windows, sr)` where `windows` is a
+`float32 (n_windows, n_samples)` array @ 16 kHz and `scores` is `(n_windows,)` in `[0, 1]`
+(higher = more wake-word-like). Expose a zero-arg `factory()` that returns it:
+
+```python
+# my_detector.py
+def factory():
+    model = load_your_model()
+    def detect(windows, sr):
+        return model.score(windows)      # -> (n_windows,) in [0,1]
+    return detect
+```
+```bash
+make bench DET=my_detector:factory TAG=my-cool-kws
+```
+
+Built-ins: `energy` (RMS stub, pipeline smoke-test), `encoder-cosine` (frozen emotion2vec embedding vs
+averaged "akylai" templates — zero training; needs `funasr torch huggingface_hub`).
+
+---
+
+## Metrics
+
+Scored on the confusable set (per-clip) and the podcast (continuous stream):
+
+| metric | question it answers | from |
+|---|---|---|
+| **recall** / FRR | catches the trigger? | positives |
+| **FP/hour** | self-wakes on real audio? | podcast |
+| **FAR** + per-word | confuses look-alike words? | hard-neg |
+| **EER** | threshold-free error (FRR=FAR) | pos vs hard-neg |
+| **DET** (FRR@FAR 1/2/5%) | the error trade-off curve | pos vs hard-neg |
+| **ROC-AUC / AUPRC** | ranking quality (AUPRC = honest under imbalance) | pos vs hard-neg |
+| **recall @ ≤1 FP/hour** | recall at a fixed self-wake budget | pos + podcast |
+| **FP/hour @ fixed recall** | self-wakes at equal recall (FP-first view) | pos + podcast |
+| **per-condition** | holds up in noise/music/babble/room/phone? | all × conditions |
+
+Two headline operating points, duals of each other: fix the self-wakes and compare recall
+(`recall @ ≤1 FP/hour`), or fix the recall and compare self-wakes (`FP/hour @ recall≥0.9`).
+
+## How the leaderboard ranks (honest + reproducible by eye)
+
+**Overall place = the average of your per-metric ranks** (a "decathlon"): every detector is ranked on
+each single-number metric (1 = best), and your place is the mean of those ranks — lower is better.
+**All metrics count**, so you can't win by acing one and tanking the rest. Ties break by
+`recall @ ≤1 FP/hour`. Each cell in `LEADERBOARD.md` shows `value (rank)`, so you can recompute the
+average yourself. A second table ranks purely by **FP/hour** (the field-first view). DET curve and
+per-word FAR live in each `results/<tag>.json` as detail (not ranked). Missing a metric (e.g. no
+hard-neg) takes the worst rank for it — run the full suite to compete fairly.
+
+---
+
+## Real-world conditions
+
+The eval set is rendered under a battery of conditions from **real** corpora (MUSAN/DEMAND noise,
+OpenSLR room impulse responses), so numbers reflect the field, not a quiet lab. SNR, gain, the noise
+clip and the room are drawn **per clip** for variety, but all of it is seeded per condition, so the
+set is identical for every detector.
+
+| condition | what it is | corpus |
+|---|---|---|
+| `clean` | no augmentation | — |
+| `ambient` / `street` | environmental noise @ 8–15 / 0–8 dB SNR | MUSAN noise / DEMAND |
+| `music` | background music @ 3–12 dB | MUSAN music |
+| `babble` | other voices @ 3–12 dB | MUSAN speech |
+| `farfield` | room reverb + noise @ 6–16 dB | OpenSLR RIR + noise |
+| `phone` | telephone band (~300–3400 Hz) + noise | round-trip filter + noise |
+
+---
+
+## For the maintainer — building the frozen eval set
+
+The arena needs a frozen, shared eval set so places compare across machines. Starting from **clean**
+clips (positives + confusable hard-negatives) and the real corpora:
+
+```bash
+# data/pos/*.wav                     clean "akylai" clips
+# data/hard_neg/<word>/*.wav         clean confusable clips, one subdir per word
+# data/noise/{noise,music,speech}/   MUSAN/DEMAND
+# data/rir/                          OpenSLR RIR
+make freeze                          # -> evalset/pos/<cond>/… and evalset/hard_neg/<cond>/<word>/…
+# then publish evalset/ as an HF dataset and share the id as HF_EVALSET
+```
+
+`scripts/gen_tts.py` can synthesize clean positives + hard-negs with edge-tts (many voices × prosody)
+if you need to bootstrap the clean clips. Fetch the podcast with `scripts/fetch_youtube.py`.
+
+## Speed
+
+The detector forward is the only slow step; per-window scores are **cached to disk** keyed by
+(detector, files, win/hop, condition). The first run pays once; re-tuning thresholds / the FP-budget
+/ the robustness table reads the cache in milliseconds and doesn't reload the model. `--refresh`
+recomputes, `--no-cache` disables; `--max-neg-min N` and `--vad-floor` speed up iteration.
+
+## Layout
+
+```
+wake_bench/   audio.py  augment.py  detectors.py  metrics.py  bench.py  leaderboard.py  scorecache.py
+scripts/      freeze_evalset.py  gen_tts.py  fetch_youtube.py
+tests/        test_pipeline.py          # make test (offline)
+results/      <tag>.json                # tracked: the shared standings
+evalset/      frozen eval audio         # git-ignored: published as an HF dataset
+data/         pos/ hard_neg/ neg/ noise/ rir/   # git-ignored audio
+```
+Defaults worth revisiting: `--win 1.5` (set to the real "akylai" duration), `--hop 0.25`,
+`--refractory 1.0`, `--fp-budget 1.0` FP/hour, `--target-recall 0.9`.
