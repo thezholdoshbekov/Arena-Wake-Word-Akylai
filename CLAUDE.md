@@ -27,17 +27,23 @@ detector — it *measures* one. Sibling project to `affect` (Tyger duplex speech
   - `tests/test_pipeline.py` (offline, 7/7 pass) · `Makefile` (install/test/data/freeze/bench/leaderboard)
     · README rewritten around the arena + submission flow.
 - Negatives downloaded: `data/neg/ru/` (3.24 h, clean → FP/hour) + `data/neg/kg/` (2.57 h, Kyrgyz).
-- `data/pos/` + `data/hard_neg/` currently hold ~1.7k THROWAWAY edge-tts clips from a partial gen run
-  (git-ignored). **Almaz will supply the real 1k clean pos + 1k clean hard-neg via an HF link** —
-  clear/replace these before `make freeze`.
+- **Pushed to github.com/thezholdoshbekov/Arena-Wake-Word-Akylai- (main, commit 566e288)** as
+  Almaz <zholdoshbekovalmaz99@gmail.com>, no trailer. Done 2026-12-05.
 
-## Next steps (waiting on Almaz's data)
-1. Almaz provides 1000 clean positives + 1000 clean hard-neg (HF link, pending).
-2. Put them in `data/pos/` and `data/hard_neg/<word>/`, install MUSAN/DEMAND + OpenSLR RIR into
-   `data/noise/` + `data/rir/`, then `make freeze` → `evalset/`.
-3. Publish `evalset/` as an HF dataset; set `HF_EVALSET` in the Makefile/README.
-4. Run baselines (`encoder-cosine`, others) → `results/*.json` → `make leaderboard`.
-5. Push to github.com/thezholdoshbekov/Arena-Wake-Word-Akylai- as Almaz (confirm before pushing).
+## Real data source (HF)
+`kyrgyz-ai/ww-akylai-benchmark` (dataset) — **positives** 1000 × "акылай"; **negatives** 1500 =
+30 confusable words × 50 (hard-neg). Synthetic Kyrgyz TTS, **24 kHz mono** (read_16k resamples).
+Flat UUID filenames + per-folder `metadata.csv` (file_name, word, text, speaker_id). **Caveat: audio
+UNVERIFIED** — some clips may be mispronounced / cut / silent. `scripts/prep_hf_dataset.py` downloads
+it and lays out `data/pos/*.wav` + `data/hard_neg/<word>/*.wav` (regrouped per word via metadata).
+Podcast for FP/hour stays separate (`data/neg/ru`, already downloaded).
+
+## Next steps
+1. [in progress] `prep_hf_dataset.py` → data/pos + data/hard_neg.
+2. Noise/RIR corpora (MUSAN/DEMAND + OpenSLR RIR) into data/noise + data/rir for REAL augmentation
+   (else freeze falls back to synthetic + warns). DECISION PENDING with Almaz (MUSAN is ~11 GB).
+3. `make freeze` → `evalset/`; publish as HF dataset; set `HF_EVALSET`.
+4. Baselines (`encoder-cosine` needs funasr/torch + templates; others) → `results/*.json` → leaderboard.
 
 ## ACTIVE PLAN (synthetic wake-word eval set) — decided 2026-12-05
 Almaz chose a **synthetic-generation** bench (overrides "real data only" for THIS repo; standard for

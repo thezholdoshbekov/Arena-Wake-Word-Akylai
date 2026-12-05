@@ -10,6 +10,9 @@ data/rir/*
 # frozen eval set audio (big; published as an HF dataset / release, not in git)
 evalset/
 
+# download/staging scratch (HF snapshot, corpora zips) - never tracked
+data/_*/
+
 # leaderboard records ARE tracked (the shared standings) -> keep results/*.json in git,
 # but ignore any local scratch there
 results/*.tmp

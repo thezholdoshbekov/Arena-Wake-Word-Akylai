@@ -93,6 +93,28 @@ hard-neg) takes the worst rank for it — run the full suite to compete fairly.
 
 ---
 
+## Commands — what each one does
+
+Two roles: the **maintainer** builds and publishes the frozen eval set (once); a **submitter** scores
+their detector against it. End-to-end order is top to bottom.
+
+| command | what it does | who / when |
+|---|---|---|
+| `python -m tests.test_pipeline` | offline self-test of the metrics + ranking math (no audio/network) | anyone, anytime |
+| `python scripts/prep_hf_dataset.py` | download the HF benchmark (1000 "akylai" + 1500 confusable clips) and lay it out as `data/pos/*.wav` and `data/hard_neg/<word>/*.wav` (regrouped per word via metadata) | maintainer, once |
+| `python scripts/fetch_corpora.py` | download **DEMAND** noise + **OpenSLR RIR** into `data/noise/` + `data/rir/` for real augmentation (~1.9 GB) | maintainer, once |
+| `python scripts/fetch_youtube.py --out data/neg/ru <url>` | download the podcast negative stream → mono 16 kHz WAV (for FP/hour) | maintainer, once |
+| `python scripts/gen_tts.py` | *(optional)* synthesize clean positives + hard-negs with edge-tts, if you need to bootstrap clips instead of the HF set | maintainer, optional |
+| `python scripts/freeze_evalset.py --pos data/pos --hard-neg data/hard_neg --out evalset` | render the clean clips × every condition into the **frozen** shared eval set (then publish `evalset/` as an HF dataset) | maintainer, once |
+| `python -m wake_bench.bench --evalset evalset --neg data/neg/ru --detector <you> --tag <you>` | score ONE detector on the eval set + podcast → `results/<you>.json` | **submitter** |
+| `python -m wake_bench.leaderboard` | rank every `results/*.json` → console + `LEADERBOARD.md` | anyone |
+
+Key `bench` flags: `--evalset` frozen set (arena) · `--pos`/`--hard-neg`/`--neg` raw inputs (local dev,
+augmented on the fly) · `--detector` `energy`|`encoder-cosine`|`module:factory` · `--tag` leaderboard
+name · `--device cpu|cuda` · `--fp-budget` FP/hour budget (default 1) · `--target-recall` for the
+FP/hour@recall point (default 0.9) · `--max-neg-min N` cap podcast for quick iteration · `--refresh`
+recompute the score cache · `--no-results` don't write the json.
+
 ## Real-world conditions
 
 The eval set is rendered under a battery of conditions from **real** corpora (MUSAN/DEMAND noise,
