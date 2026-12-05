@@ -2,7 +2,8 @@
 # Override any variable: `make bench DET=my.module:factory TAG=mine DEVICE=cuda`
 
 PY        ?= python
-HF_DATASET ?= kyrgyz-ai/ww-akylai-benchmark   # the published benchmark (1000 pos + 1500 hard-neg, clean)
+HF_DATASET ?= kyrgyz-ai/ww-akylai-benchmark        # clean clips (1000 pos + 1500 hard-neg) for on-the-fly bench
+HF_EVALSET ?= kyrgyz-ai/ww-akylai-arena-evalset    # frozen pre-augmented arena set (+ podcast) for bench-frozen
 PODCAST   ?= data/neg/ru                       # un-augmented negative stream for FP/hour
 EVALSET   ?= evalset                           # frozen, pre-augmented set (arena mode; built by `make freeze`)
 DET       ?= energy                            # detector: energy | encoder-cosine | your.module:factory
@@ -20,8 +21,9 @@ help:
 	@echo "  make corpora       download DEMAND noise + OpenSLR RIR for augmentation (~1.9 GB)"
 	@echo "  make bench         score a detector (on-the-fly augmentation) -> results/<TAG>.json"
 	@echo "  make leaderboard   rank every results/*.json -> LEADERBOARD.md"
-	@echo "  make freeze        (maintainer) render the shared frozen eval set -> $(EVALSET)"
-	@echo "  make bench-frozen  score against the frozen eval set (arena submissions)"
+	@echo "  make data-frozen   download the shared FROZEN arena set (+ podcast) from HF"
+	@echo "  make bench-frozen  score against the frozen set (arena; comparable across machines)"
+	@echo "  make freeze        (maintainer) re-render the frozen eval set -> $(EVALSET)"
 	@echo "  make clean         remove cache/ and the local evalset/"
 	@echo ""
 	@echo "Try a detector:  make data && make corpora && make bench DET=your.module:factory TAG=you && make leaderboard"
@@ -51,12 +53,16 @@ leaderboard:
 	$(PY) -m wake_bench.leaderboard
 
 # --- arena (frozen eval set: identical audio for everyone, so places compare across machines) ---
+# Submitters: `make data-frozen` then `make bench-frozen`. Maintainer rebuilds with `make freeze`.
+data-frozen:
+	$(PY) -c "from huggingface_hub import snapshot_download; snapshot_download('$(HF_EVALSET)', repo_type='dataset', local_dir='$(EVALSET)')"
+
 freeze:
 	$(PY) scripts/freeze_evalset.py --pos data/pos --hard-neg data/hard_neg \
 	    --noise-dir data/noise --rir-dir data/rir --out $(EVALSET)
 
 bench-frozen:
-	$(PY) -m wake_bench.bench --evalset $(EVALSET) --neg $(PODCAST) \
+	$(PY) -m wake_bench.bench --evalset $(EVALSET) --neg $(EVALSET)/podcast \
 	    --detector $(DET) --tag $(TAG) --device $(DEVICE)
 
 clean:
