@@ -49,7 +49,7 @@ make data-frozen                                     # download the frozen set (
 make bench-frozen DET=your.module:factory TAG=you    # score it -> results/you.json
 make leaderboard
 ```
-_(the frozen dataset is private until the arena officially opens.)_
+The frozen set is public — everyone downloads the exact same audio, so places compare directly.
 
 ---
 
