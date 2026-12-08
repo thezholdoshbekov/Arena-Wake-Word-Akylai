@@ -27,7 +27,7 @@ detector — it *measures* one. Sibling project to `affect` (Tyger duplex speech
   - `tests/test_pipeline.py` (offline, 7/7 pass) · `Makefile` (install/test/data/freeze/bench/leaderboard)
     · README rewritten around the arena + submission flow.
 - Negatives downloaded: `data/neg/ru/` (3.24 h, clean → FP/hour) + `data/neg/kg/` (2.57 h, Kyrgyz).
-- **Pushed to github.com/thezholdoshbekov/Arena-Wake-Word-Akylai- (main, commit 566e288)** as
+- **Pushed to github.com/thezholdoshbekov/Arena-Wake-Word-Akylai (main, commit 566e288)** as
   Almaz <zholdoshbekovalmaz99@gmail.com>, no trailer. Done 2026-12-05.
 
 ## Real data source (HF)
@@ -92,7 +92,7 @@ KWS — openWakeWord does the same). No real holdout (synthetic only). Decisions
 Write `scripts/gen_tts.py`, validate on a tiny batch (~6 clips, check files/durations), then scale
 to 1k; then extend `bench.py` with `--hard-neg` + the metric suite.
 
-## ARENA (public submissions) — repo github.com/thezholdoshbekov/Arena-Wake-Word-Akylai-
+## ARENA (public submissions) — repo github.com/thezholdoshbekov/Arena-Wake-Word-Akylai
 Goal: others clone the repo, run their own detector, get their own result + a place on the shared
 leaderboard (à la Speech-DF-Arena). Almaz owns the repo and does all commits/pushes — Claude never
 pushes. Implications locked in:
@@ -126,6 +126,6 @@ python -m wake_bench.bench --pos data/pos --neg data/neg \
 - **Commit/push identity for the Arena repo: `Almaz <zholdoshbekovalmaz99@gmail.com>`. NO
   "Co-Authored-By" / Claude trailer in commits** (this overrides any harness attribution reminder).
   Claude may push to the Arena remote under this identity, but confirm with Almaz right before the
-  actual push (public, irreversible). Remote: github.com/thezholdoshbekov/Arena-Wake-Word-Akylai-
+  actual push (public, irreversible). Remote: github.com/thezholdoshbekov/Arena-Wake-Word-Akylai
 - Keep audio out of git; only code + placeholders are tracked. `results/*.json` IS tracked (shared
   leaderboard).

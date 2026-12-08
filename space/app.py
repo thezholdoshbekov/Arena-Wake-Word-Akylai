@@ -11,7 +11,7 @@ and merges; this Space picks it up on the next restart/refresh.
 Config (Space variables, NOT secrets -- everything here is public):
   RESULTS_REPO   HF dataset id holding the submitted jsons   (default KaniTTS-research-team/akylai-arena-results)
   EVALSET_REPO   HF dataset id of the frozen eval set        (default kyrgyz-ai/ww-akylai-arena-evalset)
-  GITHUB_REPO    the arena code repo                          (default thezholdoshbekov/Arena-Wake-Word-Akylai-)
+  GITHUB_REPO    the arena code repo                          (default thezholdoshbekov/Arena-Wake-Word-Akylai)
 """
 import os
 import pandas as pd
@@ -24,7 +24,7 @@ from leaderboard_core import (
 
 RESULTS_REPO = os.getenv("RESULTS_REPO", "KaniTTS-research-team/akylai-arena-results")
 EVALSET_REPO = os.getenv("EVALSET_REPO", "kyrgyz-ai/ww-akylai-arena-evalset")
-GITHUB_REPO = os.getenv("GITHUB_REPO", "thezholdoshbekov/Arena-Wake-Word-Akylai-")
+GITHUB_REPO = os.getenv("GITHUB_REPO", "thezholdoshbekov/Arena-Wake-Word-Akylai")
 GITHUB_URL = f"https://github.com/{GITHUB_REPO}"
 
 

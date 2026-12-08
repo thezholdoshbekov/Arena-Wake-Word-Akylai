@@ -24,14 +24,14 @@ Reads submissions from the results dataset (`RESULTS_REPO`, default
 `KaniTTS-research-team/akylai-arena-results`) and ranks them with the same rule as the GitHub repo's
 `python -m wake_bench.leaderboard`.
 
-Code, data and the exact commands: **https://github.com/thezholdoshbekov/Arena-Wake-Word-Akylai-**
+Code, data and the exact commands: **https://github.com/thezholdoshbekov/Arena-Wake-Word-Akylai**
 
 ## Config (Space variables — public, not secrets)
 | var | default | meaning |
 |---|---|---|
 | `RESULTS_REPO` | `KaniTTS-research-team/akylai-arena-results` | dataset of submitted `results/<tag>.json` |
 | `EVALSET_REPO` | `kyrgyz-ai/ww-akylai-arena-evalset` | the frozen eval set |
-| `GITHUB_REPO` | `thezholdoshbekov/Arena-Wake-Word-Akylai-` | arena code repo |
+| `GITHUB_REPO` | `thezholdoshbekov/Arena-Wake-Word-Akylai` | arena code repo |
 
 ## Local run
 ```bash
