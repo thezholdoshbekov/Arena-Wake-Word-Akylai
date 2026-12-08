@@ -65,6 +65,7 @@ def main():
     api.upload_folder(
         folder_path=args.space_dir, repo_id=space_repo, repo_type="space",
         commit_message="deploy akylai arena leaderboard Space",
+        ignore_patterns=["__pycache__/*", "*.pyc", ".DS_Store"],
     )
     print(f"  uploaded {args.space_dir}/ -> {space_repo}", flush=True)
     print(f"\ndone.\n  dataset: https://huggingface.co/datasets/{results_repo}"
