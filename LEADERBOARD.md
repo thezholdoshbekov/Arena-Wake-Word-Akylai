@@ -6,13 +6,13 @@ Rank = **average of per-metric ranks** across all metrics (lower = better). Each
 
 | # | system | avg rank | rec@FP | FP/h@R | EER | ROC | AUPRC | F1 | FAR | wcRec |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 🥇 energy | 1.00 | 0.000 (1.0) | 216.000 (1.0) | 0.500 (1.0) | 0.500 (1.0) | 0.998 (1.0) | 0.571 (1.0) | 1.000 (1.0) | 1.000 (1.0) |
+| 1 | 🥇 energy | 1.00 | 0.000 (1.0) | 220.625 (1.0) | 0.500 (1.0) | 0.500 (1.0) | 0.998 (1.0) | 0.571 (1.0) | 1.000 (1.0) | 1.000 (1.0) |
 
 ## FP/hour view (field priority: fewer self-wakes at fixed recall)
 
 | # | system | FP/h @ recall | recall @ ≤budget FP/h | target recall |
 |---|---|---|---|---|
-| 1 | energy | 216.000 | 0.000 | 0.9 |
+| 1 | energy | 220.625 | 0.000 | 0.9 |
 
 ### Metrics
 

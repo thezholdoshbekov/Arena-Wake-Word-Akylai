@@ -1,28 +1,28 @@
 {
   "tag": "energy",
   "detector": "energy",
-  "created": "2026-12-05 18:47:53",
+  "created": "2026-12-08 15:04:23",
   "win": 1.5,
   "hop": 0.25,
   "refractory": 1.0,
   "fp_budget": 1.0,
   "target_recall": 0.9,
   "conditions": [
-    "clean",
     "ambient",
-    "street",
-    "music",
     "babble",
+    "clean",
     "farfield",
-    "phone"
+    "music",
+    "phone",
+    "street"
   ],
-  "neg_hours": 0.3333333333333333,
+  "neg_hours": 3.2407940798611112,
   "n_pos": 1000,
   "n_hardneg": 1500,
-  "frozen": false,
+  "frozen": true,
   "recall_at_budget": 0.0,
   "tau_star": null,
-  "fphr_at_recall": 216.0,
+  "fphr_at_recall": 220.62494017843994,
   "eer": 0.5001672800267647,
   "roc_auc": 0.49966666666666665,
   "auprc": 0.9976008012181292,
@@ -67,33 +67,33 @@
     "frr_at_far_5": 1.0
   },
   "per_condition": {
-    "clean": {
-      "recall": 1.0,
-      "fp_hr": 312.0
-    },
     "ambient": {
       "recall": 1.0,
-      "fp_hr": 312.0
-    },
-    "street": {
-      "recall": 1.0,
-      "fp_hr": 312.0
-    },
-    "music": {
-      "recall": 1.0,
-      "fp_hr": 312.0
+      "fp_hr": 301.46932385221794
     },
     "babble": {
       "recall": 1.0,
-      "fp_hr": 312.0
+      "fp_hr": 301.46932385221794
+    },
+    "clean": {
+      "recall": 1.0,
+      "fp_hr": 301.46932385221794
     },
     "farfield": {
       "recall": 1.0,
-      "fp_hr": 312.0
+      "fp_hr": 301.46932385221794
+    },
+    "music": {
+      "recall": 1.0,
+      "fp_hr": 301.46932385221794
     },
     "phone": {
       "recall": 1.0,
-      "fp_hr": 312.0
+      "fp_hr": 301.46932385221794
+    },
+    "street": {
+      "recall": 1.0,
+      "fp_hr": 301.46932385221794
     }
   }
 }

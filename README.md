@@ -4,6 +4,11 @@ A small, **model-agnostic arena** for the **"akylai"** wake word. It does not tr
 detector — it *measures* one and puts it on a shared leaderboard. Bring any detector, score it on the
 same frozen eval set, get your **place**.
 
+**Live leaderboard (HF Space):** https://huggingface.co/spaces/KaniTTS-research-team/akylai-arena —
+submit your `results/<tag>.json` as a PR to the results dataset
+[`KaniTTS-research-team/akylai-arena-results`](https://huggingface.co/datasets/KaniTTS-research-team/akylai-arena-results)
+and it appears on the board. (Space source lives in [`space/`](space/).)
+
 Two things are measured, the way a real device cares about them:
 - **does it fire when it should** — recall on "akylai" clips, under real-world noise/rooms;
 - **does it fire when it shouldn't** — false accepts on confusable words (асылай, вайфай, …) and
