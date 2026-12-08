@@ -17,6 +17,16 @@ Two things are measured, the way a real device cares about them:
 > "Акылай" is also a common Kyrgyz name, so where it is spoken naturally those are hard negatives.
 > The podcast used for FP/hour is chosen to not contain it (clean negative stream).
 
+## Links
+
+| what | where |
+|---|---|
+| 🏆 **Leaderboard** (HF Space) | https://huggingface.co/spaces/KaniTTS-research-team/akylai-arena |
+| 🧊 **Frozen eval set** — score your detector on *this* | https://huggingface.co/datasets/kyrgyz-ai/ww-akylai-arena-evalset |
+| 📥 **Submissions** — open a PR with your `results/<tag>.json` here | https://huggingface.co/datasets/KaniTTS-research-team/akylai-arena-results |
+| 🎧 Clean benchmark clips (source; for on-the-fly `bench`) | https://huggingface.co/datasets/kyrgyz-ai/ww-akylai-benchmark |
+| 💻 Code (this repo) | https://github.com/thezholdoshbekov/Arena-Wake-Word-Akylai |
+
 ---
 
 ## Quick start (run a detector, get a place)
@@ -170,6 +180,23 @@ make freeze                          # -> evalset/pos/<cond>/… and evalset/har
 `scripts/gen_tts.py` can synthesize clean positives + hard-negs with edge-tts (many voices × prosody)
 if you need to bootstrap the clean clips. Fetch the podcast with `scripts/fetch_youtube.py`.
 
+### Publishing / updating the arena (datasets + Space)
+
+```bash
+# one-shot: create (or update) the submissions dataset + the static leaderboard Space on HF
+huggingface-cli login          # or set HF_TOKEN=...   (needs write access to the org)
+python scripts/deploy_space.py                 # -> KaniTTS-research-team/{akylai-arena-results, akylai-arena}
+#   --org <name>     publish under a different org/user
+#   --no-space       only (re)upload the submissions, don't touch the Space
+```
+
+- The **Space is static** (`space/index.html`) — free to host, ranks submissions in the browser with
+  the same decathlon rule as `wake_bench.leaderboard`. Preview locally: `cd space && python -m http.server 8000`.
+- A **submission** is one `results/<tag>.json` under `submissions/` in the results dataset; merge a
+  contributor's PR and the board picks it up on reload.
+- The **frozen eval set** itself is published separately (`make freeze` → upload `evalset/` as the HF
+  eval-set dataset). Don't rebuild it casually — changing it invalidates every past score.
+
 ## Speed
 
 The detector forward is the only slow step; per-window scores are **cached to disk** keyed by
@@ -181,10 +208,12 @@ recomputes, `--no-cache` disables; `--max-neg-min N` and `--vad-floor` speed up 
 
 ```
 wake_bench/   audio.py  augment.py  detectors.py  metrics.py  bench.py  leaderboard.py  scorecache.py
-scripts/      freeze_evalset.py  gen_tts.py  fetch_youtube.py
-tests/        test_pipeline.py          # make test (offline)
-results/      <tag>.json                # tracked: the shared standings
-evalset/      frozen eval audio         # git-ignored: published as an HF dataset
+scripts/      prep_hf_dataset.py  fetch_corpora.py  fetch_youtube.py  freeze_evalset.py  gen_tts.py  deploy_space.py
+space/        index.html  README.md         # the static HF Space (leaderboard); app.py = optional local Gradio
+tests/        test_pipeline.py              # python -m tests.test_pipeline (offline)
+results/      <tag>.json                    # tracked: the shared standings
+LEADERBOARD.md                              # tracked: rendered standings (python -m wake_bench.leaderboard)
+evalset/      frozen eval audio             # git-ignored: published as the HF eval-set dataset
 data/         pos/ hard_neg/ neg/ noise/ rir/   # git-ignored audio
 ```
 Defaults worth revisiting: `--win 1.5` (set to the real "akylai" duration), `--hop 0.25`,
