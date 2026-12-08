@@ -1,4 +1,4 @@
-"""Deploy the Akylai Arena to the Hugging Face Hub: a results dataset + a Gradio Space.
+"""Deploy the Akylai Arena to the Hugging Face Hub: a results dataset + a static Space.
 
 Run this ONCE you are logged in to HF (``huggingface-cli login`` or ``export HF_TOKEN=...``) with
 write access to the target org. It is idempotent -- re-running updates the files in place.
@@ -9,7 +9,7 @@ write access to the target org. It is idempotent -- re-running updates the files
 
 Layout it creates:
   <org>/akylai-arena-results   (dataset)  submissions/<tag>.json   <- every results/*.json
-  <org>/akylai-arena           (space, gradio)  app.py leaderboard_core.py requirements.txt README.md
+  <org>/akylai-arena           (space, static)  index.html README.md (+ app.py for local Gradio use)
 """
 import os
 import sys
@@ -59,9 +59,9 @@ def main():
         print("\ndone (dataset only).", flush=True)
         return
 
-    # 2) Gradio Space
-    print(f"\n[2/2] Gradio Space -> {space_repo}", flush=True)
-    api.create_repo(space_repo, repo_type="space", space_sdk="gradio", private=args.private, exist_ok=True)
+    # 2) static Space (free for orgs; index.html ranks the submissions client-side)
+    print(f"\n[2/2] static Space -> {space_repo}", flush=True)
+    api.create_repo(space_repo, repo_type="space", space_sdk="static", private=args.private, exist_ok=True)
     api.upload_folder(
         folder_path=args.space_dir, repo_id=space_repo, repo_type="space",
         commit_message="deploy akylai arena leaderboard Space",

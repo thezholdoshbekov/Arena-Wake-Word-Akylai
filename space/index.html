@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Akylai Wake-Word Arena</title>
+<style>
+  :root{
+    --bg:#0f1221; --card:#171a2e; --ink:#e8eaf2; --muted:#9aa0c0; --line:#2a2e49;
+    --accent:#7c9cff; --good:#5ad19b; --warn:#ffd36e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink)}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
+  header h1{font-size:30px;margin:0 0 4px}
+  header p{color:var(--muted);margin:4px 0}
+  .pill{display:inline-block;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);margin-right:6px}
+  nav{display:flex;gap:6px;margin:20px 0 18px;flex-wrap:wrap}
+  nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:8px 14px;cursor:pointer;font-size:14px}
+  nav button.active{border-color:var(--accent);color:#fff;background:#232749}
+  section{display:none}
+  section.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px;margin:14px 0}
+  h2{font-size:19px;margin:6px 0 10px}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  table{width:100%;border-collapse:collapse;font-size:14px;overflow:hidden;border-radius:10px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{background:#1d2140;color:#cfd4f5;position:sticky;top:0;font-weight:600}
+  tr:last-child td{border-bottom:none}
+  td.sys{font-weight:600}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .rank{color:var(--muted)}
+  code{background:#0c0f1e;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+  pre{background:#0c0f1e;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px}
+  .muted{color:var(--muted)}
+  .note{background:#231b0d;border:1px solid #5a4a1e;color:var(--warn);border-radius:10px;padding:12px 14px}
+  .metrics th{background:#1d2140}
+  .metrics td:first-child{font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🗣️ Akylai Wake-Word Arena</h1>
+    <p>A model-agnostic leaderboard for the <b>«акылай»</b> wake word. Every detector is scored on the
+       <b>exact same frozen, pre-augmented eval set</b>, so a system's place depends only on the system.</p>
+    <p>
+      <span class="pill" id="pill-count">loading…</span>
+      <a class="pill" id="pill-evalset" href="#">frozen eval set ↗</a>
+      <a class="pill" id="pill-results" href="#">results dataset ↗</a>
+      <a class="pill" id="pill-github" href="#">code on GitHub ↗</a>
+    </p>
+  </header>
+
+  <nav>
+    <button data-tab="board" class="active">🏆 Leaderboard</button>
+    <button data-tab="metrics">📏 Metrics</button>
+    <button data-tab="submit">📤 Submit</button>
+    <button data-tab="about">ℹ️ About</button>
+  </nav>
+
+  <section id="board" class="active">
+    <div class="card">
+      <h2>How the place is computed</h2>
+      <p><b>Overall place = the average of your per-metric ranks</b> (a "decathlon"): each detector is
+      ranked on <i>every</i> single-number metric (1 = best), and the place is the mean of those ranks
+      — lower is better. <b>All metrics count</b>, so you can't win by acing one and tanking the rest.
+      Ties break by <code>recall @ ≤1 FP/hour</code>. Each cell shows <code>value (rank)</code>, so you
+      can recompute the average yourself.</p>
+    </div>
+    <div id="board-status" class="card muted">Loading submissions…</div>
+    <div id="board-tables"></div>
+  </section>
+
+  <section id="metrics">
+    <div class="card">
+      <h2>The metrics</h2>
+      <div class="tablewrap">
+      <table class="metrics">
+        <thead><tr><th>metric</th><th>question it answers</th><th>from</th></tr></thead>
+        <tbody>
+          <tr><td>rec@FP — recall @ ≤1 FP/hour</td><td>how often it catches the trigger at a usable false-wake budget</td><td>positives + podcast</td></tr>
+          <tr><td>FP/h@R — FP/hour @ fixed recall</td><td>self-wakes per hour at equal recall (field priority)</td><td>positives + podcast</td></tr>
+          <tr><td>EER</td><td>threshold-free error where miss-rate = false-accept-rate</td><td>pos vs confusables</td></tr>
+          <tr><td>ROC / AUPRC</td><td>ranking quality (AUPRC is honest under class imbalance)</td><td>pos vs confusables</td></tr>
+          <tr><td>F1</td><td>best balanced F1 over the threshold sweep</td><td>pos vs confusables</td></tr>
+          <tr><td>FAR</td><td>false accepts on confusable words at the operating point</td><td>confusables</td></tr>
+          <tr><td>wcRec — worst-condition recall</td><td>recall in the single worst acoustic condition (robustness)</td><td>all × conditions</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="muted">Conditions the eval set is rendered under: <code>clean, ambient, street, music,
+      babble, farfield, phone</code> (real DEMAND noise + OpenSLR room impulse responses; identical
+      audio for everyone). DET curve and per-word FAR live in each submission json as detail (not ranked).</p>
+    </div>
+  </section>
+
+  <section id="submit">
+    <div class="card">
+      <h2>Submit your detector</h2>
+      <ol>
+        <li><b>Clone the arena</b> and install:
+          <pre id="clone-pre">git clone …
+cd … &amp;&amp; pip install -r requirements.txt</pre></li>
+        <li><b>Get the frozen eval set</b> (the same audio everyone is scored on):
+          <pre>make data-frozen</pre></li>
+        <li><b>Wrap your detector</b> as <code>scores = detector(windows, sr)</code> with a zero-arg
+          <code>factory()</code>, then score it:
+          <pre>make bench-frozen DET=your_module:factory TAG=your-system-name</pre>
+          This writes <code>results/your-system-name.json</code>.</li>
+        <li><b>Submit</b> that json by opening a Pull Request to the results dataset
+          <a id="submit-ds" href="#">(akylai-arena-results)</a>, adding your file under
+          <code>submissions/your-system-name.json</code>. A maintainer sanity-checks it and merges;
+          the board updates on reload.</li>
+      </ol>
+      <div class="note"><b>Fair play:</b> do not train, fine-tune, or tune thresholds on the frozen eval
+      set — it is a held-out test set. One checkpoint, one config, scored consistently across all
+      conditions. The json must come from an unmodified <code>wake_bench.bench --evalset</code> run.</div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="card">
+      <h2>About</h2>
+      <p>Two things are measured, the way a real device cares: <b>does it fire when it should</b>
+      (recall on «акылай» under real-world noise/rooms) and <b>does it fire when it shouldn't</b>
+      (false accepts on confusable names like <i>Асылай, Абылай</i>, and false positives per hour on a
+      long podcast).</p>
+      <p class="muted"><b>«Акылай»</b> is also a common Kyrgyz name, so where it is spoken naturally
+      those are hard negatives. The podcast used for FP/hour is chosen not to contain the trigger
+      (a clean negative stream).</p>
+    </div>
+  </section>
+</div>
+
+<script>
+// ----- config (override by editing these; the Space serves them as-is) -----
+const RESULTS_REPO = "KaniTTS-research-team/akylai-arena-results";
+const EVALSET_REPO = "kyrgyz-ai/ww-akylai-arena-evalset";
+const GITHUB_REPO  = "thezholdoshbekov/Arena-Wake-Word-Akylai";
+
+// ----- ranking core (ported 1:1 from wake_bench/leaderboard.py) -----
+const METRICS = [
+  ["recall_at_budget","rec@FP","higher"],
+  ["fphr_at_recall","FP/h@R","lower"],
+  ["eer","EER","lower"],
+  ["roc_auc","ROC","higher"],
+  ["auprc","AUPRC","higher"],
+  ["maxf1","F1","higher"],
+  ["far_at_op","FAR","lower"],
+  ["worst_cond_recall","wcRec","higher"],
+];
+const isNum = v => typeof v === "number" && isFinite(v);
+const fmt = v => isNum(v) ? v.toFixed(3) : "-";
+
+function rankColumn(recs, key, direction){
+  const n = recs.length;
+  const present = recs.filter(r => isNum(r[key])).map(r => [r.tag, r[key]]);
+  present.sort((a,b) => direction === "higher" ? b[1]-a[1] : a[1]-b[1]);
+  const ranks = {};
+  let i = 0;
+  while(i < present.length){
+    let j = i;
+    while(j+1 < present.length && present[j+1][1] === present[i][1]) j++;
+    const avg = (i + j)/2 + 1;
+    for(let k=i;k<=j;k++) ranks[present[k][0]] = avg;
+    i = j+1;
+  }
+  for(const r of recs) if(!(r.tag in ranks)) ranks[r.tag] = n; // missing -> worst
+  return ranks;
+}
+
+function compute(recs){
+  const byMetric = {};
+  for(const [key,,d] of METRICS) byMetric[key] = rankColumn(recs, key, d);
+  for(const r of recs){
+    r._ranks = {};
+    let s = 0;
+    for(const [key,,] of METRICS){ r._ranks[key] = byMetric[key][r.tag]; s += r._ranks[key]; }
+    r._overall = s / METRICS.length;
+  }
+  recs.sort((a,b) => a._overall - b._overall || (b.recall_at_budget||0) - (a.recall_at_budget||0));
+  return recs;
+}
+
+const MEDAL = {1:"🥇",2:"🥈",3:"🥉"};
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+function overallTable(recs){
+  let h = "<thead><tr><th>#</th><th>System</th><th>Avg rank</th>";
+  for(const [,lbl,] of METRICS) h += `<th>${lbl}</th>`;
+  h += "</tr></thead><tbody>";
+  recs.forEach((r,idx) => {
+    const i = idx+1;
+    const sys = `${MEDAL[i]||""} ${esc(r.tag)}`.trim();
+    let cells = "";
+    for(const [key,,] of METRICS)
+      cells += `<td>${fmt(r[key])} <span class="rank">(${r._ranks[key].toFixed(1)})</span></td>`;
+    h += `<tr><td>${i}</td><td class="sys">${sys}</td><td>${r._overall.toFixed(2)}</td>${cells}</tr>`;
+  });
+  return h + "</tbody>";
+}
+
+function fphourTable(recs){
+  const ord = recs.slice().sort((a,b) =>
+    (isNum(a.fphr_at_recall)?a.fphr_at_recall:Infinity) - (isNum(b.fphr_at_recall)?b.fphr_at_recall:Infinity));
+  let h = "<thead><tr><th>#</th><th>System</th><th>FP/h @ recall</th><th>recall @ ≤budget FP/h</th><th>target recall</th></tr></thead><tbody>";
+  ord.forEach((r,idx) => {
+    h += `<tr><td>${idx+1}</td><td class="sys">${esc(r.tag)}</td><td>${fmt(r.fphr_at_recall)}</td>`+
+         `<td>${fmt(r.recall_at_budget)}</td><td>${esc(r.target_recall ?? "-")}</td></tr>`;
+  });
+  return h + "</tbody>";
+}
+
+// ----- load submissions from the HF dataset, client-side -----
+async function loadResults(){
+  const api = `https://huggingface.co/api/datasets/${RESULTS_REPO}/tree/main/submissions?recursive=1`;
+  const tree = await fetch(api).then(r => { if(!r.ok) throw new Error("tree "+r.status); return r.json(); });
+  const files = tree.filter(e => e.type === "file" && e.path.endsWith(".json"));
+  const recs = [];
+  for(const f of files){
+    const url = `https://huggingface.co/datasets/${RESULTS_REPO}/resolve/main/${f.path}`;
+    try{
+      const d = await fetch(url).then(r => r.json());
+      if(d && typeof d === "object" && !Array.isArray(d)){
+        if(!d.tag) d.tag = f.path.split("/").pop().replace(/\.json$/,"");
+        recs.push(d);
+      }
+    }catch(e){ /* skip a bad file */ }
+  }
+  return recs;
+}
+
+async function render(){
+  // links
+  document.getElementById("pill-evalset").href = `https://huggingface.co/datasets/${EVALSET_REPO}`;
+  document.getElementById("pill-results").href = `https://huggingface.co/datasets/${RESULTS_REPO}`;
+  document.getElementById("pill-github").href  = `https://github.com/${GITHUB_REPO}`;
+  document.getElementById("submit-ds").href     = `https://huggingface.co/datasets/${RESULTS_REPO}`;
+  const repoName = GITHUB_REPO.split("/").pop();
+  document.getElementById("clone-pre").textContent =
+    `git clone https://github.com/${GITHUB_REPO}\ncd ${repoName} && pip install -r requirements.txt`;
+
+  const status = document.getElementById("board-status");
+  const tables = document.getElementById("board-tables");
+  try{
+    let recs = await loadResults();
+    document.getElementById("pill-count").textContent = `${recs.length} system(s)`;
+    if(recs.length === 0){
+      status.textContent = "No submissions yet — be the first (see the Submit tab).";
+      return;
+    }
+    recs = compute(recs);
+    status.style.display = "none";
+    tables.innerHTML =
+      `<div class="card"><h3>Overall — average rank across all metrics (lower = better)</h3>
+         <div class="tablewrap"><table>${overallTable(recs)}</table></div></div>
+       <div class="card"><h3>FP/hour view — fewer self-wakes at fixed recall (field priority)</h3>
+         <div class="tablewrap"><table>${fphourTable(recs)}</table></div></div>`;
+  }catch(e){
+    status.innerHTML = `Could not load the results dataset <code>${RESULTS_REPO}</code> (${esc(e.message)}).`;
+    document.getElementById("pill-count").textContent = "error";
+  }
+}
+
+// tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll("section").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  document.getElementById(b.dataset.tab).classList.add("active");
+});
+
+render();
+</script>
+</body>
+</html>
